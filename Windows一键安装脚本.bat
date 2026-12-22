@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
-title 数据建模课程 - 环境配置
+title 运筹学课程 - 环境配置
 
 echo.
 echo ============================================================
-echo   数据建模课程 - 环境配置
+echo   运筹学课程 - 环境配置
 echo ============================================================
 echo.
 
@@ -13,7 +13,7 @@ REM 步骤 0: 验证当前目录
 REM ------------------------------------------------------------
 if not exist "requirements.txt" (
     echo [错误] 未找到 requirements.txt。
-    echo 请在 DATA-MODELING-COURSE-STUDENT 目录下运行此脚本。
+    echo 请在 operations-course 目录下运行此脚本。
     pause
     exit /b 1
 )
@@ -208,7 +208,7 @@ echo   环境配置全部完成！
 echo ============================================================
 echo.
 echo 下一步操作：
-echo   1. 打开VS Code, 打开文件夹DATA-MODELING-COURSE-STUDENT(文件夹下应该
+echo   1. 打开VS Code, 打开文件夹operations-course(文件夹下应该
 echo      有 requirements.txt 和 venv 文件夹等文件)
 echo   2. 打开实验.ipynb文件，选择右上角的select kernel ->
 echo      Python Environment... -> venv

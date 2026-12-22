@@ -72,7 +72,7 @@ def _register_chinese_font(font_name="MyChineseFont"):
 
 def add_header_footer(input_pdf_path, output_pdf_path, font_name="MyChineseFont"):
 
-    header_text = "计算机科学与工程学院数学建模实验报告"
+    header_text = "计算机科学与工程学院运筹学实验报告"
     footer_text = "页码: 第 {} 页 / 共 {} 页"
 
     chinese_font = _register_chinese_font(font_name)

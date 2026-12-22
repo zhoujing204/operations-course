@@ -10,10 +10,10 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-@pytest.mark.parametrize('experiment', range(1, 7))
+@pytest.mark.parametrize('directory', sorted(ROOT.glob('实验[0-9][0-9]-*')), ids=lambda path: path.name.split('-')[0])
 @pytest.mark.parametrize('outcome', ['success', 'generation_failure', 'submission_failure'])
-def test_merged_cell_waits_for_generation_and_reports_results(tmp_path, monkeypatch, capsys, experiment, outcome):
-    directory = next(ROOT.glob(f'实验{experiment:02}-*'))
+def test_merged_cell_waits_for_generation_and_reports_results(tmp_path, monkeypatch, capsys, directory, outcome):
+    experiment = int(directory.name[2:4])
     notebook = json.loads(next(directory.glob('*.ipynb')).read_text())
     cells = [c for c in notebook['cells'] if c['cell_type'] == 'code' and 'convert_notebook_to_webpdf(notebook_file' in ''.join(c['source'])]
     assert len(cells) == 1

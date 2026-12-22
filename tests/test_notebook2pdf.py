@@ -25,7 +25,7 @@ def test_header_and_footer_preserve_chinese_text(tmp_path):
     extracted_text = "\n".join(
         page.extract_text() or "" for page in PdfReader(report_path).pages
     )
-    assert "计算机科学与工程学院数学建模实验报告" in extracted_text
+    assert "计算机科学与工程学院运筹学实验报告" in extracted_text
     assert "页码: 第 1 页 / 共 1 页" in extracted_text
 
 

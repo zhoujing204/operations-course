@@ -1,15 +1,53 @@
-# test_suite6.py
-from pathlib import Path
-from base_test_suite import BaseTestSuite
-import pandas as pd
-import numpy as np
-from io import StringIO
-import pytest
-from termcolor import colored
-import inspect
+"""实验三的十四道编程题。"""
 
-class TestSuite6(BaseTestSuite):
-    """实验6的测试套件"""
+import inspect
+from functools import wraps
+
+import numpy as np
+from termcolor import colored
+
+from base_test_suite import BaseTestSuite
+
+
+def _exercise(number):
+    """让单题自测和提交评分使用同一套检查，未完成时保留后续题目的运行机会。"""
+    def decorate(check):
+        @wraps(check)
+        def run(self, target):
+            name = check.__name__
+            self.test_targets[name] = target
+            self.test_results[name] = 0
+            try:
+                check(self, target)
+            except NotImplementedError as error:
+                print(error)
+            except Exception as error:
+                self._print_test_failure(name, error)
+            else:
+                self.test_results[name] = 1
+                self._print_test_success(f"习题{number} {name}")
+        return run
+    return decorate
+
+
+def _check_values(actual, expected, name="返回值"):
+    """逐项检查字典、缓存及数组，同时防止广播掩盖形状错误。"""
+    if isinstance(expected, dict):
+        assert isinstance(actual, dict) and actual.keys() == expected.keys(), f"{name} 应包含 {list(expected)}"
+        for key, value in expected.items():
+            _check_values(actual[key], value, key)
+    elif isinstance(expected, (list, tuple)):
+        assert isinstance(actual, type(expected)) and len(actual) == len(expected), f"{name} 类型或长度错误"
+        for i, (a, e) in enumerate(zip(actual, expected)):
+            _check_values(a, e, f"{name}[{i}]")
+    else:
+        assert np.shape(actual) == np.shape(expected), f"{name} 应为 {np.shape(expected)}，得到 {np.shape(actual)}"
+        np.testing.assert_allclose(actual, expected, rtol=1e-6, atol=1e-8, err_msg=name)
+
+
+class NeuralNetworkSuite(BaseTestSuite):
+    # 即使缺少某个评分标记，满分仍需要通过全部十四道题。
+    required_tests_for_100_points = 14
 
     def test_get_dataset_info(self, target):
         """测试数据集信息获取函数"""
@@ -77,6 +115,8 @@ class TestSuite6(BaseTestSuite):
             self.test_results[test_name] = 1
             print(colored(f"习题1通过 {test_name} 测试。{sum(self.test_results.values())}/{len(self.test_results)}", "green"))
 
+        except NotImplementedError as e:
+            print(e)
         except Exception as e:
             print(colored(f"测试失败 {test_name}: {str(e)}", "red"))
 
@@ -194,6 +234,8 @@ class TestSuite6(BaseTestSuite):
             self.test_results[test_name] = 1
             print(colored(f"习题2通过 {test_name} 测试。{sum(self.test_results.values())}/{len(self.test_results)}", "green"))
 
+        except NotImplementedError as e:
+            print(e)
         except Exception as e:
             print(colored(f"测试失败 {test_name}: {str(e)}", "red"))
 
@@ -235,6 +277,8 @@ class TestSuite6(BaseTestSuite):
             self.test_results[test_name] = 1
             print(colored(f"习题3通过 {test_name} 测试。{sum(self.test_results.values())}/{len(self.test_results)}", "green"))
 
+        except NotImplementedError as e:
+            print(e)
         except Exception as e:
             print(colored(f"测试失败 {test_name}: {str(e)}", "red"))
 
@@ -263,6 +307,8 @@ class TestSuite6(BaseTestSuite):
             self.test_results[test_name] = 1
             print(colored(f"习题4通过 {test_name} 测试。{sum(self.test_results.values())}/{len(self.test_results)}", "green"))
 
+        except NotImplementedError as e:
+            print(e)
         except Exception as e:
             print(colored(f"测试失败 {test_name}: {str(e)}", "red"))
 
@@ -313,6 +359,8 @@ class TestSuite6(BaseTestSuite):
             self.test_results[test_name] = 1
             print(colored(f"习题5通过 {test_name} 测试。{sum(self.test_results.values())}/{len(self.test_results)}", "green"))
 
+        except NotImplementedError as e:
+            print(e)
         except Exception as e:
             print(colored(f"测试失败 {test_name}: {str(e)}", "red"))
 
@@ -370,6 +418,8 @@ class TestSuite6(BaseTestSuite):
             print(colored(f"习题6通过 {test_name} 测试。{sum(self.test_results.values())}/{len(self.test_results)}",
                           "green"))
 
+        except NotImplementedError as e:
+            print(e)
         except Exception as e:
             print(colored(f"测试失败 {test_name}: {str(e)}", "red"))
 
@@ -408,12 +458,14 @@ class TestSuite6(BaseTestSuite):
             np.testing.assert_array_equal(Y_prediction, expected_prediction,
                 err_msg=f"预测结果不符合预期。预期: {expected_prediction}, 实际: {Y_prediction}")
 
-            # 检查是否对预测部分使用了循环（这里predict函数本身包含必要的循环）
-            # self._test_no_loops(target)
+            # 恰好等于阈值时应预测为 0。
+            np.testing.assert_array_equal(target(np.zeros_like(w), 0.0, X), np.zeros((1, X.shape[1])))
 
             self.test_results[test_name] = 1
             print(colored(f"习题7通过 {test_name} 测试。{sum(self.test_results.values())}/{len(self.test_results)}", "green"))
 
+        except NotImplementedError as e:
+            print(e)
         except Exception as e:
             print(colored(f"测试失败 {test_name}: {str(e)}", "red"))
 
@@ -425,7 +477,7 @@ class TestSuite6(BaseTestSuite):
 
         try:
             # 设置随机种子确保结果可重复
-            np.random.seed(0)
+            rng = np.random.RandomState(0)
 
             # 预期输出结果
             expected_output = {
@@ -440,10 +492,10 @@ class TestSuite6(BaseTestSuite):
             }
 
             # 训练数据：4个特征，7个样本
-            b, Y, X = 1.5, np.array([[1, 0, 0, 1, 0, 0, 1]]), np.random.randn(4, 7)
+            b, Y, X = 1.5, np.array([[1, 0, 0, 1, 0, 0, 1]]), rng.randn(4, 7)
 
             # 测试数据：4个特征，3个样本
-            x_test = np.random.randn(4, 3)
+            x_test = rng.randn(4, 3)
             y_test = np.array([[0, 1, 0]])
 
             # 调用目标函数
@@ -475,84 +527,77 @@ class TestSuite6(BaseTestSuite):
             self.test_results[test_name] = 1
             print(colored(f"习题8通过 {test_name} 测试。{sum(self.test_results.values())}/{len(self.test_results)}", "green"))
 
+        except NotImplementedError as e:
+            print(e)
         except Exception as e:
             print(colored(f"测试失败 {test_name}: {str(e)}", "red"))
 
-    def test_compute_metrics(self, target):
-        """测试混淆矩阵指标计算函数"""
-        test_name = inspect.currentframe().f_code.co_name
-        self.test_results[test_name] = 0
-        self.test_targets[test_name] = target
+    @_exercise(9)
+    def test_initialize_parameters(self, target):
+        for nx, nh, ny in [(3, 2, 1), (2, 4, 3)]:
+            rng = np.random.RandomState(1)
+            expected = {"W1": rng.randn(nh, nx) * .01, "b1": np.zeros((nh, 1)),
+                        "W2": rng.randn(ny, nh) * .01, "b2": np.zeros((ny, 1))}
+            _check_values(target(nx, nh, ny), expected)
 
-        try:
-            # 测试用例1：给定的混淆矩阵
-            cm1 = np.array([[1027, 33], [52, 828]])
+    @_exercise(10)
+    def test_initialize_parameters_deep(self, target):
+        for dims in ([5, 4, 3], [3, 1], [4, 3, 5, 2, 1]):
+            rng = np.random.RandomState(3)
+            expected = {}
+            for i, (cols, rows) in enumerate(zip(dims, dims[1:]), 1):
+                expected[f"W{i}"] = rng.randn(rows, cols) / 100
+                expected[f"b{i}"] = np.zeros((rows, 1))
+            _check_values(target(dims), expected)
 
-            # 手工计算预期结果
-            # 统一采用 [[TN, FP], [FN, TP]]：TN=1027, FP=33, FN=52, TP=828
-            # accuracy = (1027 + 828) / (1027 + 33 + 52 + 828) = 1855/1940 ≈ 0.9562
-            # recall = 828 / (828 + 52) = 828/880 ≈ 0.9409
-            # precision = 828 / (828 + 33) = 828/861 ≈ 0.9617
-            # f1_score ≈ 0.9512
+    @staticmethod
+    def _layer_inputs():
+        A = np.array([[1., 2., -1.], [2., -1., 0.]])
+        W = np.array([[1., -1.], [2., 1.]])
+        b = np.array([[1.], [-2.]])
+        Z = np.array([[0., 4., 0.], [2., 1., -4.]])
+        return (A, W, b), Z
 
-            expected_metrics1 = {
-                "accuracy": 1855/1940,
-                "recall": 828/880,
-                "precision": 828/861,
-                "f1_score": 2 * (828/861) * (828/880) / ((828/861) + (828/880))
-            }
+    @_exercise(11)
+    def test_linear_forward(self, target):
+        cache, Z = self._layer_inputs()
+        _check_values(target(*cache), (Z, cache))
 
-            metrics1 = target(cm1)
+    @_exercise(12)
+    def test_relu(self, target):
+        for values in (
+            [[-2., 0., 3.5], [1.2, -0.5, 4.]],
+            [-3., -0.01, 0., 0.25, 8.],
+            [[-1], [0], [2]],
+        ):
+            Z = np.array(values)
+            original = Z.copy()
+            result = target(Z)
+            np.testing.assert_array_equal(Z, original, err_msg="请保留原始输入 Z，避免原地修改。")
+            assert isinstance(result, tuple) and len(result) == 2, "请返回 (A, cache)。"
+            A, cache = result
+            assert isinstance(A, np.ndarray) and isinstance(cache, np.ndarray), "激活值和缓存应为数组。"
+            _check_values(A, original.clip(min=0), "ReLU 激活值")
+            _check_values(cache, original, "缓存应保留激活前的 Z")
 
-            # 验证返回值类型
-            assert isinstance(metrics1, dict), f"返回值应为字典类型, 实际类型为{type(metrics1)}"
+    @_exercise(13)
+    def test_linear_activation_forward(self, target):
+        for activation in ("relu", "sigmoid"):
+            cache, Z = self._layer_inputs()
+            A = Z.clip(min=0) if activation == "relu" else 1 / (1 + np.exp(-Z))
+            _check_values(target(*cache, activation), (A, (cache, Z)), activation)
 
-            # 验证字典包含所有必要的键
-            required_keys = ["accuracy", "recall", "precision", "f1_score"]
-            for key in required_keys:
-                assert key in metrics1, f"返回字典缺少键: {key}"
+    @_exercise(14)
+    def test_L_model_forward(self, target):
+        from testCases_v4a import L_model_forward_test_case_2hidden
 
-            # 验证各个指标的数值
-            for key in required_keys:
-                assert isinstance(metrics1[key], (int, float, np.float64)), f"{key}应为数值类型, 实际类型为{type(metrics1[key])}"
-                assert np.allclose(metrics1[key], expected_metrics1[key], rtol=1e-6), \
-                    f"{key}计算错误。预期: {expected_metrics1[key]:.6f}, 实际: {metrics1[key]:.6f}"
-
-            # 测试用例2：完美分类的情况
-            cm2 = np.array([[500, 0], [0, 300]])
-            expected_metrics2 = {
-                "accuracy": 1.0,
-                "recall": 1.0,
-                "precision": 1.0,
-                "f1_score": 1.0
-            }
-
-            metrics2 = target(cm2)
-            for key in required_keys:
-                assert np.allclose(metrics2[key], expected_metrics2[key], rtol=1e-6), \
-                    f"完美分类测试失败。{key}: 预期 {expected_metrics2[key]}, 实际 {metrics2[key]}"
-
-            # 测试用例3：边界情况
-            cm3 = np.array([[100, 50], [25, 75]])
-            expected_metrics3 = {
-                "accuracy": (100 + 75) / (100 + 50 + 25 + 75),  # 175/250 = 0.7
-                "recall": 75 / (75 + 25),                        # 75/100 = 0.75
-                "precision": 75 / (75 + 50),                     # 75/125 = 0.6
-                "f1_score": 2 * (0.6 * 0.75) / (0.6 + 0.75)     # 2*0.45/1.35 ≈ 0.6667
-            }
-
-            metrics3 = target(cm3)
-            for key in required_keys:
-                assert np.allclose(metrics3[key], expected_metrics3[key], rtol=1e-6), \
-                    f"边界测试失败。{key}: 预期 {expected_metrics3[key]:.6f}, 实际 {metrics3[key]:.6f}"
-
-            # 验证指标范围
-            for metrics in [metrics1, metrics2, metrics3]:
-                for key in required_keys:
-                    assert 0 <= metrics[key] <= 1, f"{key}应在[0,1]范围内, 实际值为{metrics[key]}"
-
-            self.test_results[test_name] = 1
-            print(colored(f"习题9通过 {test_name} 测试。{sum(self.test_results.values())}/{len(self.test_results)}", "green"))
-
-        except Exception as e:
-            print(colored(f"测试失败 {test_name}: {str(e)}", "red"))
+        X, params = L_model_forward_test_case_2hidden()
+        for inputs, weights in [(X, params), (X, {"W1": np.ones((1, 5)), "b1": np.zeros((1, 1))})]:
+            A = inputs
+            caches = []
+            for i in range(1, len(weights) // 2 + 1):
+                W, b = weights[f"W{i}"], weights[f"b{i}"]
+                Z = W @ A + b
+                caches.append(((A, W, b), Z))
+                A = Z.clip(min=0) if 2 * i < len(weights) else 1 / (1 + np.exp(-Z))
+            _check_values(target(inputs, weights), (A, caches))
